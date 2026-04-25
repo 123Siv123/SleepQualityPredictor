@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sleep Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+   
+
+<div class="container">
+
+<h1>🌙 Sleep Quality Predictor</h1>
+
+<!-- Sleep Duration -->
+<label>🌙 Sleep Duration: <span id="sleepVal">6</span> hrs</label>
+<input type="range" id="sleep" min="0" max="12" value="6"
+oninput="document.getElementById('sleepVal').innerText=this.value">
+<!-- Bedtime -->
+<label>🛏️Bedtime</label><br>
+<input type="time" id="bedtime"><br><br>
+
+<!-- Wake-up -->
+<label>⏰Wake-up Time</label><br>
+<input type="time" id="wake"><br><br>
+
+<!-- Caffeine -->
+<label>☕ Caffeine Intake</label><br>
+<button class="caffeine-btn" onclick="setCaffeine('none', event)">None</button>
+<button class="caffeine-btn" onclick="setCaffeine('low', event)">Low</button>
+<button class="caffeine-btn" onclick="setCaffeine('medium', event)">Medium</button>
+<button class="caffeine-btn" onclick="setCaffeine('high', event)">High</button>
+<!-- Exercise -->
+<label>🏃 Exercise: <span id="exerciseVal">0</span> mins</label>
+<input type="range" id="exercise" min="0" max="120" value="0"
+oninput="document.getElementById('exerciseVal').innerText=this.value">
+
+<!-- Screen Time -->
+<label>📱 Screen Time: <span id="screenVal">0</span> mins</label>
+<input type="range" id="screen" min="0" max="300" value="0"
+oninput="document.getElementById('screenVal').innerText=this.value">
+
+<!-- Stress -->
+<label>😓 Stress Level: <span id="stressVal">5</span></label>
+<input type="range" id="stress" min="0" max="10" value="5"
+oninput="document.getElementById('stressVal').innerText=this.value">
+<!-- Mood -->
+<label>😊 Mood</label><br>
+<button class="mood-btn" onclick="setMood('happy', event)">😊</button>
+<button class="mood-btn" onclick="setMood('neutral', event)">😐</button>
+<button class="mood-btn" onclick="setMood('sad', event)">😢</button>
+<button class="mood-btn" onclick="setMood('anxious', event)">😰</button>
+
+<!-- Interruptions -->
+<label>🛌Sleep Interrupted?</label><br>
+<input type="checkbox" id="interrupt"><br><br>
+
+<!-- BUTTONS -->
+<button onclick="predict()">🔮 Predict Sleep Quality</button>
+<button onclick="resetForm()">🔄 Reset</button>
+<button onclick="viewHistory()">📊 View History</button>
+
+<!-- OUTPUT SECTION -->
+<div id="output">
+  <h2 id="result"></h2>
+  <p id="tips"></p>
+</div>
+
+
+<script>
+    
+
+let caffeine = "none";
+let mood = "neutral";
+let historyData = [];
+
+function setCaffeine(val, event) {
+  caffeine = val;
+
+  document.querySelectorAll(".caffeine-btn")
+    .forEach(btn => btn.classList.remove("active"));
+
+  event.target.classList.add("active");
+}
+
+function setMood(val, event) {
+  mood = val;
+
+  document.querySelectorAll(".mood-btn")
+    .forEach(btn => btn.classList.remove("active"));
+
+  event.target.classList.add("active");
+}
+
+  document.querySelectorAll(".mood-btn").forEach(btn => btn.classList.remove("active"));
+  event.target.classList.add("active");
+
+
+// Predict function
+function predict() {
+    document.getElementById("result").innerHTML = "⏳ Analyzing...";
+  let data = {
+    sleep_duration: document.getElementById("sleep").value,
+    stress_level: document.getElementById("stress").value,
+    exercise: document.getElementById("exercise").value,
+    screen_time: document.getElementById("screen").value,
+
+    bedtime: document.getElementById("bedtime").value,
+    wake: document.getElementById("wake").value,
+    caffeine: caffeine,
+    mood: mood,
+    interruption: document.getElementById("interrupt").checked
+  };
+
+  fetch("http://127.0.0.1:5000/predict", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(response => {
+
+    // Show prediction
+    document.getElementById("result").innerHTML =
+      "🌙 Sleep Quality: " + response.prediction;
+
+    // Smart Tips
+    let tip = "";
+
+    if (data.screen_time > 120)
+      tip = "📵 Try reducing screen time by 30 minutes before bed.";
+    else if (data.exercise < 20)
+      tip = "🏃 Increase your exercise duration for better sleep.";
+    else if (data.stress_level > 7)
+      tip = "🧘 Practice relaxation techniques to reduce stress.";
+    else
+      tip = "👍 Your sleep habits look good!";
+
+    document.getElementById("tips").innerHTML = tip;
+
+    // Save history
+    saveHistory(response.prediction);
+
+  })
+  .catch(error => {
+    document.getElementById("result").innerHTML =
+      "❌ Error connecting to backend";
+  });
+}
+
+// Reset function
+function resetForm() {
+  document.getElementById("sleep").value = 6;
+  document.getElementById("stress").value = 5;
+  document.getElementById("exercise").value = 0;
+  document.getElementById("screen").value = 0;
+  document.getElementById("bedtime").value = "";
+  document.getElementById("wake").value = "";
+  document.getElementById("interrupt").checked = false;
+
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("tips").innerHTML = "";
+}
+
+// Save history
+function saveHistory(prediction) {
+  historyData.push({
+    time: new Date().toLocaleTimeString(),
+    result: prediction
+  });
+}
+
+// View history
+function viewHistory() {
+  let html = "<h3>📊 Sleep History</h3><table border='1'><tr><th>Time</th><th>Result</th></tr>";
+
+  historyData.forEach(item => {
+    html += `<tr><td>${item.time}</td><td>${item.result}</td></tr>`;
+  });
+
+  html += "</table>";
+
+  document.getElementById("result").innerHTML = html;
+  document.getElementById("tips").innerHTML = "";
+}
+
+</script>
+</body>
+</html>

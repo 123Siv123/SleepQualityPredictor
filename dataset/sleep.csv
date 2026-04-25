@@ -1,0 +1,11 @@
+sleep_duration,stress_level,exercise,screen_time,sleep_quality
+7,3,30,60,Good
+6,5,20,120,Average
+5,8,10,180,Poor
+8,2,40,30,Good
+4,9,5,200,Poor
+7,4,25,90,Good
+6,6,15,150,Average
+5,7,10,170,Poor
+8,3,35,50,Good
+6,5,20,110,Average
